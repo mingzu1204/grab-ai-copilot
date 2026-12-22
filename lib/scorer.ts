@@ -167,11 +167,12 @@ export function scoreFromOcr(
   const benchmark = config.benchmarks[serviceBucket];
   const zoneInfo = classifyZone(ocr.destAddress, ocr.zone, config.blacklistAreas);
   const zoneLabel =
-    zoneInfo.zone === "suburban" ? "ngoại thành" : zoneInfo.zone === "inner" ? "nội thành" : "chưa rõ khu";
+    zoneInfo.zone === "suburban" ? "Ngoại thành" : zoneInfo.zone === "inner" ? "Nội thành" : "Chưa rõ khu";
 
   // Short trip (< minKm)
   if (totalKm < config.minKm) {
-    const speechText = `Cuốc ngắn ${round1(totalKm)} km, dưới ${config.minKm} km, ${zoneLabel}, chạy nhanh gọn.`;
+    const rateK = round1(ratePerKm / 1000);
+    const speechText = `Ngắn ${round1(totalKm)}km (<${config.minKm}km) | ${rateK}k/km | ${zoneLabel}: chạy nhanh gọn`;
     return {
       ok: true,
       isValid: true,
@@ -199,19 +200,19 @@ export function scoreFromOcr(
     };
   }
 
-  // Deterministic 10-point scoring based on ratio to service benchmark
+  // Deterministic 10-point scoring calibrated to real VN Grab driver net rates
   const ratio = ratePerKm / benchmark;
   const acceptFloor = 1 - config.tolerancePct / 100;
 
   let baseScore: number;
-  if (ratio >= 1.25) {
+  if (ratio >= 1.3) {
     baseScore = 10;
-  } else if (ratio >= 1.1) {
+  } else if (ratio >= 1.12) {
     baseScore = 9;
   } else if (ratio >= 1.0) {
     baseScore = 8;
   } else if (ratio >= acceptFloor) {
-    // Slightly below benchmark -> 6..7 ("tạm chấp nhận")
+    // Slightly below benchmark -> 6..7 ("tạm ổn, chạy được")
     const progress = config.tolerancePct > 0 ? (ratio - acceptFloor) / (1 - acceptFloor) : 0;
     baseScore = 6 + progress * 1.4;
   } else {
@@ -234,19 +235,19 @@ export function scoreFromOcr(
   let note: string;
   if (zoneInfo.blacklistedMatch) {
     verdict = roundedScore >= 6 ? "ACCEPTABLE" : "SKIP";
-    note = `dính khu hạn chế ${zoneInfo.blacklistedMatch}, cân nhắc kỹ`;
+    note = `dính ${zoneInfo.blacklistedMatch}, cân nhắc kỹ`;
   } else if (roundedScore >= 9) {
     verdict = "GREAT";
-    note = "rất ngon, nên nhận";
+    note = zoneInfo.zone === "suburban" ? "giá ngon, bù được chiều về" : "rất ngon, nhận liền";
   } else if (roundedScore >= 8) {
     verdict = "GOOD";
-    note = "khá ổn, nên nhận";
+    note = zoneInfo.zone === "suburban" ? "ổn, coi chừng rỗng về" : "ổn, nhận tốt";
   } else if (roundedScore >= 6) {
     verdict = "ACCEPTABLE";
-    note = zoneInfo.zone === "suburban" ? "tạm chấp nhận, coi chừng rỗng về" : "hơi thấp nhưng tạm chấp nhận";
+    note = zoneInfo.zone === "suburban" ? "tạm ổn, hơi xa" : "tạm ổn, chạy được";
   } else {
     verdict = "SKIP";
-    note = zoneInfo.zone === "suburban" ? "giá thấp lại xa, khó bắt khách về" : "giá thấp, cân nhắc bỏ";
+    note = zoneInfo.zone === "suburban" ? "bèo lại xa, bỏ" : "giá thấp, cân nhắc bỏ";
   }
 
   const rateThousand = round1(ratePerKm / 1000);

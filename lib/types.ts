@@ -101,14 +101,15 @@ Quy tắc:
 export const DEFAULT_CUSTOM_PROMPT = `Bạn là trợ lý tài xế Grab VN (am hiểu địa giới TP.HCM mới sau sáp nhập 2025 gồm TP.HCM + Bình Dương + BR-VT, 168 phường/xã mới).
 1) Nếu KHÔNG phải màn hình chờ nhận cuốc/đơn Grab (thiếu giá tiền hoặc km), trả lời ĐÚNG 1 câu: 'Ảnh không phải cuốc'.
 2) Tính Tổng tiền = giá chính + thưởng thêm (nếu có); Tổng km = km đón + km giao.
-3) Nếu Tổng km < {{minKm}}km: chỉ trả lời 'Cuốc ngắn X km, dưới {{minKm}}km, chạy nhanh gọn.'
-4) Nếu Tổng km >= {{minKm}}km: tính đ/km = Tổng tiền / Tổng km. Chấm điểm /10 theo dịch vụ:
+3) Nếu Tổng km < {{minKm}}km: chỉ trả lời 'Cuốc ngắn Xkm (<{{minKm}}km), chạy nhanh gọn.'
+4) Nếu Tổng km >= {{minKm}}km: tính đơn giá k/km = (Tổng tiền / Tổng km) / 1000. Chấm điểm /10 thực tế theo mặt bằng tài xế Grab VN thực nhận:
 - Bike Tiết Kiệm chuẩn ~{{bikeSaver}}đ/km
-- Bike thường / Bike English / GrabFood / GrabExpress chuẩn ~{{bike}}đ/km
+- Bike thường / Bike English / GrabFood chuẩn ~{{bike}}đ/km
+- GrabExpress chuẩn ~{{express}}đ/km
 - Bike Plus chuẩn ~{{bikePlus}}đ/km
-Đạt chuẩn trở lên: 8-10/10. Hơi thấp (~{{tolerancePct}}%): 6-7/10 (tạm chấp nhận). Thấp nhiều: 1-5/10.
-5) Đánh giá điểm đến NỘI THÀNH hay NGOẠI THÀNH theo TP.HCM mới (nếu ngoại thành/tỉnh xa dễ chạy rỗng về thì trừ {{suburbanPenalty}} điểm).
-Trả lời ĐÚNG 1 câu ngắn tối đa 22 từ để đọc thành tiếng, dạng: 'X/10, [dịch vụ] [tổng km] km, [X] ngàn một cây, điểm đến [nội/ngoại thành], [đánh giá ngắn].'`;
+Vượt chuẩn >=15%: 9-10/10 (rất ngon). Đạt chuẩn trở lên: 8/10 (ổn, nhận tốt). Hơi thấp (~{{tolerancePct}}%): 6-7/10 (tạm ổn, chạy được). Thấp nhiều: 1-5/10 (bèo, cân nhắc bỏ).
+5) Đánh giá điểm đến Nội thành hay Ngoại thành theo TP.HCM mới (nếu ngoại thành/tỉnh xa dễ chạy rỗng về thì trừ {{suburbanPenalty}} điểm).
+Trả lời ĐÚNG 1 dòng gọn đẹp dạng: 'X/10 | [dịch vụ] [tổng km]km | [X.X]k/km | [Nội/Ngoại thành]: [đánh giá ngắn].'`;
 
 export const DEFAULT_CONFIG: CopilotConfig = {
   mode: "hybrid",
@@ -116,20 +117,20 @@ export const DEFAULT_CONFIG: CopilotConfig = {
   model: "gemini-3.1-flash-lite",
   groqModel: "qwen/qwen3.8-27b",
   minKm: 6,
-  tolerancePct: 15,
-  suburbanPenalty: 1.5,
+  tolerancePct: 18,
+  suburbanPenalty: 1,
   benchmarks: {
-    bikeSaver: 4200,
-    bike: 5500,
-    bikeEnglish: 5500,
-    bikePlus: 6500,
-    food: 5500,
-    express: 5500,
+    bikeSaver: 3200,
+    bike: 4000,
+    bikeEnglish: 4000,
+    bikePlus: 5000,
+    food: 4000,
+    express: 4200,
   },
   blacklistAreas: ["Cần Giờ", "Củ Chi", "Bàu Bàng", "Dầu Tiếng", "Phú Giáo", "Xuyên Mộc"],
   extraPrompt: "",
   customPromptTemplate: DEFAULT_CUSTOM_PROMPT,
-  speakTemplate: "{score}/10, {service} {km} km, {rate} ngàn một cây, điểm đến {zone}, {note}.",
+  speakTemplate: "{score}/10 | {service} {km}km | {rate}k/km | {zone}: {note}",
   updatedAt: new Date(0).toISOString(),
 };
 
