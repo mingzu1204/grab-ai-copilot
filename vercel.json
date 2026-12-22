@@ -1,0 +1,17 @@
+{
+  "version": 2,
+  "functions": {
+    "api/check.ts": {
+      "maxDuration": 25
+    },
+    "api/config.ts": {
+      "maxDuration": 10
+    },
+    "api/history.ts": {
+      "maxDuration": 10
+    },
+    "api/health.ts": {
+      "maxDuration": 10
+    }
+  }
+}

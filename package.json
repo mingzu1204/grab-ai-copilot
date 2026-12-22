@@ -1,0 +1,18 @@
+{
+  "name": "grab-ai-copilot",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Grab Driver Vietnam ride-offer analyzer API & Safari dashboard powered by Gemini Flash 5-key pool",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "build": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "@vercel/node": "^5.0.0",
+    "typescript": "^5.7.0"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

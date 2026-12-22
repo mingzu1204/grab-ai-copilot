@@ -1,0 +1,237 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Grab AI" />
+  <meta name="theme-color" content="#0b1110" />
+  <title>Grab AI Copilot</title>
+  <link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div>
+      <h1>Grab AI Copilot</h1>
+      <p id="statusLine" class="sub">Đang kiểm tra API...</p>
+    </div>
+    <span id="keyBadge" class="badge">0 keys</span>
+  </header>
+
+  <main class="container">
+    <!-- Optional PIN bar -->
+    <section id="pinBanner" class="card pin-card hidden">
+      <div class="row between">
+        <strong>Mã PIN quản trị</strong>
+        <span class="muted small">API đang khóa PIN</span>
+      </div>
+      <div class="row gap8 mt8">
+        <input id="pinInput" type="password" inputmode="numeric" placeholder="Nhập ADMIN_PIN" />
+        <button id="savePinBtn" class="btn secondary">Lưu PIN</button>
+      </div>
+    </section>
+
+    <!-- TAB 1: TEST -->
+    <section id="tab-test" class="tab-panel active">
+      <div class="card">
+        <h2>Kiểm tra cuốc xe</h2>
+        <p class="muted small">Chọn ảnh chụp màn hình nhận cuốc Grab (tự nén 720px JPEG ngay trên Safari).</p>
+        <label class="upload-box" for="imageInput">
+          <input id="imageInput" type="file" accept="image/*" />
+          <span id="uploadLabel">Chạm để chọn ảnh cuốc Grab</span>
+        </label>
+        <img id="previewImg" class="preview hidden" alt="Preview" />
+        <button id="analyzeBtn" class="btn primary mt12" disabled>Phân tích ngay</button>
+      </div>
+
+      <div id="resultCard" class="card hidden">
+        <div class="result-head">
+          <div id="scoreCircle" class="score-circle">-</div>
+          <div class="result-meta">
+            <div id="verdictTag" class="verdict-tag">-</div>
+            <div id="speechOut" class="speech-out"></div>
+          </div>
+        </div>
+        <button id="speakBtn" class="btn secondary mt12">🔊 Đọc thử giọng nói</button>
+        <div id="resultGrid" class="stats-grid mt12"></div>
+        <details class="mt12">
+          <summary class="muted small">Xem JSON chi tiết</summary>
+          <pre id="rawJsonOut" class="code-box mt8"></pre>
+        </details>
+      </div>
+    </section>
+
+    <!-- TAB 2: SETTINGS -->
+    <section id="tab-settings" class="tab-panel">
+      <div class="card">
+        <div class="row between">
+          <h2>Chế độ &amp; Model</h2>
+          <span id="storageBadge" class="pill">-</span>
+        </div>
+
+        <label class="field">
+          <span>Chế độ chấm điểm</span>
+          <select id="cfgMode">
+            <option value="hybrid">Hybrid (Khuyên dùng): AI đọc số → Code tính toán chính xác</option>
+            <option value="prompt">Full Prompt: AI tự tính và trả lời 100%</option>
+          </select>
+        </label>
+
+        <label class="field">
+          <span>Model Gemini</span>
+          <select id="cfgModel"></select>
+        </label>
+
+        <div class="grid2">
+          <label class="field">
+            <span>Đo từ (km) trở lên</span>
+            <input id="cfgMinKm" type="number" step="0.5" min="0" max="50" />
+          </label>
+          <label class="field">
+            <span>Du di hơi thấp (%)</span>
+            <input id="cfgTolerance" type="number" step="1" min="0" max="50" />
+          </label>
+        </div>
+
+        <label class="field">
+          <span>Trừ điểm ngoại thành / xa</span>
+          <input id="cfgPenalty" type="number" step="0.5" min="0" max="5" />
+        </label>
+      </div>
+
+      <div class="card">
+        <h2>Ngưỡng chuẩn (đ/km thực nhận)</h2>
+        <p class="muted small">Mặc định đã tối ưu theo giá cước Grab VN sau chiết khấu ~25.93%.</p>
+        <div class="grid2">
+          <label class="field">
+            <span>Bike Tiết Kiệm</span>
+            <input id="bmBikeSaver" type="number" step="100" />
+          </label>
+          <label class="field">
+            <span>Bike thường</span>
+            <input id="bmBike" type="number" step="100" />
+          </label>
+          <label class="field">
+            <span>Bike English</span>
+            <input id="bmBikeEnglish" type="number" step="100" />
+          </label>
+          <label class="field">
+            <span>Bike Plus</span>
+            <input id="bmBikePlus" type="number" step="100" />
+          </label>
+          <label class="field">
+            <span>GrabFood</span>
+            <input id="bmFood" type="number" step="100" />
+          </label>
+          <label class="field">
+            <span>GrabExpress</span>
+            <input id="bmExpress" type="number" step="100" />
+          </label>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Khu vực hạn chế &amp; Prompt</h2>
+        <label class="field">
+          <span>Khu hạn chế / tránh (cách nhau dấu phẩy)</span>
+          <textarea id="cfgBlacklist" rows="2" placeholder="Cần Giờ, Củ Chi, Bàu Bàng..."></textarea>
+        </label>
+
+        <label class="field">
+          <span>Lưu ý riêng thêm vào prompt (tùy chọn)</span>
+          <textarea id="cfgExtraPrompt" rows="2" placeholder="VD: Giờ cao điểm trời mưa thì trừ thêm 1 điểm đường ngập..."></textarea>
+        </label>
+
+        <label class="field">
+          <span>Mẫu câu đọc TTS (dùng ở chế độ Hybrid)</span>
+          <input id="cfgSpeakTemplate" type="text" />
+          <span class="muted tiny">Biến: {score}, {service}, {km}, {rate}, {fare}, {zone}, {note}</span>
+        </label>
+
+        <label class="field">
+          <span>Prompt đầy đủ (dùng ở chế độ Full Prompt)</span>
+          <textarea id="cfgCustomPrompt" rows="7"></textarea>
+        </label>
+
+        <div class="row gap8 mt12">
+          <button id="saveCfgBtn" class="btn primary flex1">Lưu cấu hình</button>
+          <button id="resetCfgBtn" class="btn danger">Mặc định</button>
+        </div>
+        <p id="cfgNotice" class="muted small mt8"></p>
+      </div>
+    </section>
+
+    <!-- TAB 3: HISTORY -->
+    <section id="tab-history" class="tab-panel">
+      <div class="card">
+        <div class="row between">
+          <h2>Lịch sử kiểm tra</h2>
+          <button id="clearHistoryBtn" class="btn small-btn danger">Xóa</button>
+        </div>
+        <div id="historyList" class="history-list mt12">
+          <p class="muted small">Chưa có cuốc nào.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: SHORTCUT GUIDE -->
+    <section id="tab-shortcut" class="tab-panel">
+      <div class="card">
+        <h2>URL API cho iPhone Shortcut</h2>
+        <p class="muted small">API trả thẳng 1 dòng tiếng Việt thuần (`text/plain`), không cần giải mã JSON trên iPhone!</p>
+        <div class="url-box mt8">
+          <code id="shortcutUrl"></code>
+          <button id="copyUrlBtn" class="btn small-btn secondary mt8">Sao chép URL</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Tạo Shortcut siêu dễ (chỉ 4 bước)</h2>
+        <ol class="steps">
+          <li>Mở app <strong>Phím tắt (Shortcuts)</strong> → bấm dấu <strong>+</strong> góc phải trên. Đặt tên: <strong>Check cuốc</strong>.</li>
+          <li>Thêm hành động <strong>Chụp ảnh màn hình</strong> (<em>Take Screenshot</em>).</li>
+          <li>Thêm <strong>Lấy nội dung của URL</strong> (<em>Get Contents of URL</em>):
+            <ul>
+              <li><strong>URL</strong>: dán URL phía trên</li>
+              <li>Bấm mũi tên mở rộng <strong>(&gt;)</strong></li>
+              <li><strong>Phương thức (Method)</strong>: chọn <strong>POST</strong></li>
+              <li><strong>Nội dung yêu cầu (Request Body)</strong>: chọn <strong>Tệp (File)</strong></li>
+              <li>Bấm chọn biến: <strong>Ảnh màn hình (Screenshot)</strong></li>
+            </ul>
+          </li>
+          <li>Thêm hành động <strong>Đọc văn bản</strong> (<em>Speak Text</em>):
+            <ul>
+              <li>Ô văn bản tự nhận <strong>Nội dung của URL</strong></li>
+              <li>Mở rộng chọn Ngôn ngữ: <strong>Tiếng Việt</strong>, Tốc độ: ~1.1x</li>
+            </ul>
+          </li>
+        </ol>
+        <p class="muted small mt8">Mẹo chạy xe: Bật <strong>AssistiveTouch (Nút Home ảo)</strong> → <em>Chạm một lần</em> → chọn <strong>Check cuốc</strong>. Cuốc nổ chỉ cần bấm 1 cái vào nút ảo là 1.5s sau tai nghe tự đọc điểm!</p>
+      </div>
+    </section>
+  </main>
+
+  <nav class="bottom-nav">
+    <button class="nav-btn active" data-tab="test">
+      <span class="ico">📸</span>
+      <span>Thử ảnh</span>
+    </button>
+    <button class="nav-btn" data-tab="settings">
+      <span class="ico">⚙️</span>
+      <span>Cài đặt</span>
+    </button>
+    <button class="nav-btn" data-tab="history">
+      <span class="ico">🕘</span>
+      <span>Lịch sử</span>
+    </button>
+    <button class="nav-btn" data-tab="shortcut">
+      <span class="ico">⚡</span>
+      <span>Shortcut</span>
+    </button>
+  </nav>
+
+  <div id="toast" class="toast hidden"></div>
+  <script src="/app.js"></script>
+</body>
+</html>
