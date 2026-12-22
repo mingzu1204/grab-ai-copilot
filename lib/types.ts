@@ -1,4 +1,5 @@
 export type EvalMode = "hybrid" | "prompt";
+export type ProviderMode = "auto" | "gemini" | "groq" | "random";
 
 export interface ServiceBenchmarks {
   bikeSaver: number;
@@ -11,7 +12,9 @@ export interface ServiceBenchmarks {
 
 export interface CopilotConfig {
   mode: EvalMode;
+  provider: ProviderMode;
   model: string;
+  groqModel: string;
   minKm: number;
   tolerancePct: number;
   suburbanPenalty: number;
@@ -56,6 +59,7 @@ export interface EvaluationResult {
   destAddress?: string;
   blacklistedMatch?: string | null;
   latencyMs: number;
+  provider?: "gemini" | "groq";
   model: string;
   keyUsed: string;
   attempts: number;
@@ -69,6 +73,10 @@ export const AVAILABLE_MODELS = [
   { id: "gemini-2.5-flash-lite", label: "Gemini 2.5 Flash-Lite (~1.7s)", thinking: "BUDGET0" },
   { id: "gemini-3-flash-preview", label: "Gemini 3 Flash Preview (~2.0s)", thinking: "MINIMAL" },
   { id: "gemini-2.5-flash", label: "Gemini 2.5 Flash (~2.8s)", thinking: "BUDGET0" },
+] as const;
+
+export const AVAILABLE_GROQ_MODELS = [
+  { id: "qwen/qwen3.8-27b", label: "Qwen 3.8 27B Vision (~3.4s)" },
 ] as const;
 
 export const DEFAULT_OCR_PROMPT = `Đọc màn hình nhận cuốc xe/đơn hàng Grab Việt Nam (bạn am hiểu địa giới TP.HCM mới sau sáp nhập 2025 gồm TP.HCM + Bình Dương + BR-VT, bỏ cấp quận/huyện, chia theo 168 phường/xã/đặc khu mới).
@@ -104,7 +112,9 @@ Trả lời ĐÚNG 1 câu ngắn tối đa 22 từ để đọc thành tiếng, 
 
 export const DEFAULT_CONFIG: CopilotConfig = {
   mode: "hybrid",
+  provider: "auto",
   model: "gemini-3.1-flash-lite",
+  groqModel: "qwen/qwen3.8-27b",
   minKm: 6,
   tolerancePct: 15,
   suburbanPenalty: 1.5,

@@ -1,5 +1,5 @@
 import type { VercelRequest, VercelResponse } from "@vercel/node";
-import { callGeminiVision } from "../lib/gemini";
+import { callVisionProvider } from "../lib/gemini";
 import { parseOcrJson, renderCustomPrompt, scoreFromOcr } from "../lib/scorer";
 import { appendHistory, loadConfig } from "../lib/store";
 import { DEFAULT_OCR_PROMPT, EvaluationResult } from "../lib/types";
@@ -164,11 +164,13 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
 
     if (cfg.mode === "prompt") {
       const prompt = renderCustomPrompt(cfg);
-      const ai = await callGeminiVision({
+      const ai = await callVisionProvider({
+        provider: cfg.provider,
         base64Image: base64,
         mimeType,
         prompt,
-        model: cfg.model,
+        geminiModel: cfg.model,
+        groqModel: cfg.groqModel,
         maxOutputTokens: 90,
       });
       const isInvalid = /không phải cuốc/i.test(ai.text);
@@ -180,6 +182,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
         score: scoreMatch ? Number(scoreMatch[1]) : null,
         verdict: isInvalid ? "INVALID" : scoreMatch && Number(scoreMatch[1]) >= 8 ? "GOOD" : scoreMatch && Number(scoreMatch[1]) >= 6 ? "ACCEPTABLE" : "SKIP",
         latencyMs: ai.latencyMs,
+        provider: ai.provider,
         model: ai.model,
         keyUsed: ai.keyUsed,
         attempts: ai.attempts,
@@ -189,16 +192,19 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
     } else {
       // Hybrid mode (DEFAULT): strict JSON OCR -> exact deterministic TS math & HCMC zone rules
       const extraNote = cfg.extraPrompt.trim() ? `\nLưu ý thêm: ${cfg.extraPrompt.trim()}` : "";
-      const ai = await callGeminiVision({
+      const ai = await callVisionProvider({
+        provider: cfg.provider,
         base64Image: base64,
         mimeType,
         prompt: DEFAULT_OCR_PROMPT + extraNote,
-        model: cfg.model,
+        geminiModel: cfg.model,
+        groqModel: cfg.groqModel,
         maxOutputTokens: 260,
       });
       const ocr = parseOcrJson(ai.text);
       result = scoreFromOcr(ocr, cfg, {
         latencyMs: ai.latencyMs,
+        provider: ai.provider,
         keyUsed: ai.keyUsed,
         attempts: ai.attempts,
         model: ai.model,

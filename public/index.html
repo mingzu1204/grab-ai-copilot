@@ -79,8 +79,23 @@
         </label>
 
         <label class="field">
+          <span>Nhà cung cấp API key</span>
+          <select id="cfgProvider">
+            <option value="auto">Tự động (Khuyên dùng): Gemini nhanh → Groq dự phòng</option>
+            <option value="gemini">Chỉ Gemini (5 keys • ~1.1s)</option>
+            <option value="groq">Chỉ Groq (17 keys • ~3.4s)</option>
+            <option value="random">Ngẫu nhiên (xoay giữa Gemini &amp; Groq)</option>
+          </select>
+        </label>
+
+        <label class="field">
           <span>Model Gemini</span>
           <select id="cfgModel"></select>
+        </label>
+
+        <label class="field">
+          <span>Model Groq</span>
+          <select id="cfgGroqModel"></select>
         </label>
 
         <div class="grid2">

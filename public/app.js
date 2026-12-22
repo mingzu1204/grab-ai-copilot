@@ -65,8 +65,9 @@ async function loadHealth() {
   try {
     const r = await fetch("/api/health");
     const d = await r.json();
-    $("keyBadge").textContent = `${d.keyCount} keys`;
-    $("statusLine").textContent = `${d.model} • ${d.mode === "hybrid" ? "Hybrid" : "Full Prompt"} • ${d.storage}`;
+    const provLabel = { auto: "Auto", gemini: "Gemini", groq: "Groq", random: "Random" }[d.provider] || d.provider;
+    $("keyBadge").textContent = `${d.geminiKeyCount || 0}G + ${d.groqKeyCount || 0}Q`;
+    $("statusLine").textContent = `${provLabel} • ${d.mode === "hybrid" ? "Hybrid" : "Full Prompt"} • ${d.storage}`;
     if (d.pinRequired) {
       $("pinBanner").classList.remove("hidden");
       $("pinInput").value = adminPin;
@@ -88,6 +89,14 @@ async function loadConfigUI() {
       opt.textContent = m.label;
       sel.appendChild(opt);
     });
+    const gsel = $("cfgGroqModel");
+    gsel.innerHTML = "";
+    (d.groqModels || []).forEach((m) => {
+      const opt = document.createElement("option");
+      opt.value = m.id;
+      opt.textContent = m.label;
+      gsel.appendChild(opt);
+    });
     applyConfigToForm(d.config);
     $("storageBadge").textContent = d.storage === "redis" ? "Redis (bền vững)" : d.storage === "local-file" ? "Local file" : "Memory (tạm)";
     if (d.storage === "memory") {
@@ -100,7 +109,9 @@ async function loadConfigUI() {
 
 function applyConfigToForm(c) {
   $("cfgMode").value = c.mode;
+  $("cfgProvider").value = c.provider || "auto";
   $("cfgModel").value = c.model;
+  $("cfgGroqModel").value = c.groqModel || "qwen/qwen3.8-27b";
   $("cfgMinKm").value = c.minKm;
   $("cfgTolerance").value = c.tolerancePct;
   $("cfgPenalty").value = c.suburbanPenalty;
@@ -119,7 +130,9 @@ function applyConfigToForm(c) {
 $("saveCfgBtn").addEventListener("click", async () => {
   const payload = {
     mode: $("cfgMode").value,
+    provider: $("cfgProvider").value,
     model: $("cfgModel").value,
+    groqModel: $("cfgGroqModel").value,
     minKm: Number($("cfgMinKm").value),
     tolerancePct: Number($("cfgTolerance").value),
     suburbanPenalty: Number($("cfgPenalty").value),
@@ -267,7 +280,7 @@ function renderResult(d) {
     ["Tổng km", d.totalKm != null ? `${d.totalKm} km (${d.pickupKm || 0} + ${d.dropKm || 0})` : "-"],
     ["Đơn giá", d.ratePerKm ? `${d.ratePerKm.toLocaleString("vi-VN")}đ/km` : "-"],
     ["Khu vực", d.zone ? `${d.zone === "suburban" ? "Ngoại thành" : d.zone === "inner" ? "Nội thành" : "Chưa rõ"}` : "-"],
-    ["Tốc độ", `${d.latencyMs} ms • ${d.keyUsed} (lần ${d.attempts})`],
+    ["Tốc độ", `${d.latencyMs} ms • ${d.provider || ""} ${d.keyUsed} (lần ${d.attempts})`],
   ];
   if (d.destAddress) rows.push(["Điểm đến", d.destAddress]);
 

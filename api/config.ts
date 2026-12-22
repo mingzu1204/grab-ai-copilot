@@ -1,6 +1,6 @@
 import type { VercelRequest, VercelResponse } from "@vercel/node";
 import { getStorageMode, loadConfig, resetConfig, saveConfig } from "../lib/store";
-import { AVAILABLE_MODELS, CopilotConfig, DEFAULT_CONFIG } from "../lib/types";
+import { AVAILABLE_GROQ_MODELS, AVAILABLE_MODELS, CopilotConfig, DEFAULT_CONFIG } from "../lib/types";
 
 function checkPin(req: VercelRequest): boolean {
   const required = (process.env.ADMIN_PIN || "").trim();
@@ -27,6 +27,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
       config: cfg,
       defaults: DEFAULT_CONFIG,
       models: AVAILABLE_MODELS,
+      groqModels: AVAILABLE_GROQ_MODELS,
       storage: getStorageMode(),
       pinRequired: Boolean((process.env.ADMIN_PIN || "").trim()),
     });
@@ -49,8 +50,14 @@ export default async function handler(req: VercelRequest, res: VercelResponse): 
     const sanitized: Partial<CopilotConfig> = {};
 
     if (body.mode === "hybrid" || body.mode === "prompt") sanitized.mode = body.mode;
+    if (body.provider === "auto" || body.provider === "gemini" || body.provider === "groq" || body.provider === "random") {
+      sanitized.provider = body.provider;
+    }
     if (typeof body.model === "string" && AVAILABLE_MODELS.some((m) => m.id === body.model)) {
       sanitized.model = body.model;
+    }
+    if (typeof body.groqModel === "string" && AVAILABLE_GROQ_MODELS.some((m) => m.id === body.groqModel)) {
+      sanitized.groqModel = body.groqModel;
     }
     if (typeof body.minKm === "number" && Number.isFinite(body.minKm)) {
       sanitized.minKm = Math.max(0, Math.min(50, body.minKm));

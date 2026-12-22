@@ -142,7 +142,7 @@ export function renderCustomPrompt(config: CopilotConfig): string {
 export function scoreFromOcr(
   ocr: OcrResult,
   config: CopilotConfig,
-  meta: { latencyMs: number; keyUsed: string; attempts: number; model: string }
+  meta: { latencyMs: number; keyUsed: string; attempts: number; model: string; provider?: "gemini" | "groq" }
 ): EvaluationResult {
   const timestamp = new Date().toISOString();
   const totalFare = ocr.baseFare + ocr.bonus;
